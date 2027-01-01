@@ -61,6 +61,7 @@
     "safe-int",
     "semver",
     "sessn",
+    "ssn",
     "time",
     "time-zone",
     "timestamp",
