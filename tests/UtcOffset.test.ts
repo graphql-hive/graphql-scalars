@@ -27,9 +27,30 @@ describe('UtcOffset', () => {
         ),
       ).toEqual(result);
     });
+
+    test.each(['+00:00', '-00:00', '+23:59', '-23:59'])('accepts %s', sample => {
+      expect(GraphQLUtcOffset.serialize(sample)).toEqual(sample);
+      expect(GraphQLUtcOffset.parseValue(sample)).toEqual(sample);
+      expect(GraphQLUtcOffset.parseLiteral({ value: sample, kind: Kind.STRING }, {})).toEqual(
+        sample,
+      );
+    });
   });
 
   describe('invalid', () => {
+    test.each(['12:00', '+99:99', '+24:00', '-24:00', '+00:60', '-05:60'])(
+      'rejects malformed offset %s',
+      sample => {
+        expect(() => GraphQLUtcOffset.serialize(sample)).toThrow(/Value is not a valid UTC Offset/);
+        expect(() => GraphQLUtcOffset.parseValue(sample)).toThrow(
+          /Value is not a valid UTC Offset/,
+        );
+        expect(() =>
+          GraphQLUtcOffset.parseLiteral({ value: sample, kind: Kind.STRING }, {}),
+        ).toThrow(/Value is not a valid UTC Offset/);
+      },
+    );
+
     describe('not a valid date', () => {
       test('serialize', () => {
         expect(() => GraphQLUtcOffset.serialize('this is not an utc offset')).toThrow(

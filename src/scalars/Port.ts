@@ -1,8 +1,15 @@
 import { ASTNode, GraphQLScalarType, Kind } from 'graphql';
 import { createGraphQLError } from '../error.js';
 
+const PORT_STRING_REGEX = /^-?\d+$/;
+
 const validate = (value: any, ast?: ASTNode) => {
-  const parsed = typeof value === 'string' ? parseInt(value, 10) : value;
+  const parsed =
+    typeof value === 'string'
+      ? PORT_STRING_REGEX.test(value)
+        ? Number(value)
+        : Number.NaN
+      : value;
 
   if (typeof parsed !== 'number' || Number.isNaN(parsed)) {
     throw createGraphQLError(`Value is not a number: ${value}`, ast ? { nodes: ast } : undefined);
@@ -15,7 +22,7 @@ const validate = (value: any, ast?: ASTNode) => {
     );
   }
 
-  if (parsed <= 0 || parsed > 65535) {
+  if (!Number.isInteger(parsed) || parsed < 0 || parsed > 65535) {
     throw createGraphQLError(
       `Value is not a valid TCP port: ${value}`,
       ast ? { nodes: ast } : undefined,
