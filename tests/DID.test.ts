@@ -49,7 +49,35 @@ describe('DID', () => {
     });
   });
 
+  describe('valid - DID core syntax', () => {
+    test.each([
+      'did:web:example.com:user:alice:bob',
+      'did:web:example.com%3A3000:user:alice',
+      'did:example::123',
+    ])('accepts %s', value => {
+      expect(GraphQLDID.serialize(value)).toBe(value);
+      expect(GraphQLDID.parseValue(value)).toBe(value);
+      expect(GraphQLDID.parseLiteral({ value, kind: Kind.STRING }, {})).toBe(value);
+    });
+  });
+
   describe('invalid', () => {
+    test.each([
+      'did:example:',
+      'did:Example:123',
+      'did:example:a%2',
+      'did:example:a%ZZ',
+      'did::123',
+      'did:ex-ample:123',
+      'did:example:hello world',
+    ])('rejects malformed DID %s', value => {
+      expect(() => GraphQLDID.serialize(value)).toThrow(/Value is not a valid DID/);
+      expect(() => GraphQLDID.parseValue(value)).toThrow(/Value is not a valid DID/);
+      expect(() => GraphQLDID.parseLiteral({ value, kind: Kind.STRING }, {})).toThrow(
+        /Value is not a valid DID/,
+      );
+    });
+
     test('not a DID', () => {
       expect(() => GraphQLDID.serialize('invaliddid')).toThrow(/Value is not a valid DID/);
     });

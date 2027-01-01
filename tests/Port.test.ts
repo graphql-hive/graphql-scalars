@@ -31,9 +31,49 @@ describe(`Port`, () => {
         expect(GraphQLPort.parseLiteral({ value: `1337`, kind: Kind.INT } as any, {})).toBe(1337);
       });
     });
+
+    describe(`boundaries`, () => {
+      for (const [input, expected] of [
+        [0, 0],
+        [`0`, 0],
+        [65535, 65535],
+        [`65535`, 65535],
+      ] as const) {
+        it(`accepts ${JSON.stringify(input)}`, () => {
+          expect(GraphQLPort.serialize(input)).toBe(expected);
+          expect(GraphQLPort.parseValue(input)).toBe(expected);
+          expect(GraphQLPort.parseLiteral({ value: input, kind: Kind.INT } as any, {})).toBe(
+            expected,
+          );
+        });
+      }
+    });
   });
 
   describe(`invalid`, () => {
+    describe(`non-integer`, () => {
+      for (const input of [80.5, 0.5]) {
+        it(`rejects ${input}`, () => {
+          expect(() => GraphQLPort.serialize(input)).toThrow(/Value is not a valid TCP port/);
+          expect(() => GraphQLPort.parseValue(input)).toThrow(/Value is not a valid TCP port/);
+          expect(() =>
+            GraphQLPort.parseLiteral({ value: input, kind: Kind.INT } as any, {}),
+          ).toThrow(/Value is not a valid TCP port/);
+        });
+      }
+    });
+
+    describe(`malformed string`, () => {
+      for (const input of [`80abc`, `1e3`, `80.5`, ``]) {
+        it(`rejects ${JSON.stringify(input)}`, () => {
+          expect(() => GraphQLPort.serialize(input)).toThrow(/Value is not a number/);
+          expect(() => GraphQLPort.parseValue(input)).toThrow(/Value is not a number/);
+          expect(() =>
+            GraphQLPort.parseLiteral({ value: input, kind: Kind.INT } as any, {}),
+          ).toThrow(/Value is not a number/);
+        });
+      }
+    });
     describe(`negative`, () => {
       it(`serialize`, () => {
         expect(() => GraphQLPort.serialize(-1)).toThrow(/Value is not a valid TCP port: -1/);
